@@ -1,5 +1,7 @@
 import tempfile, os, uuid, subprocess, sys
 
+for key in ("DATABASE_URL", "VERCEL", "VERCEL_ENV", "VERCEL_URL"):
+    os.environ.pop(key, None)
 tmp = tempfile.TemporaryDirectory()
 os.environ["BILLING_DB"] = tmp.name + "/test.db"
 from app import app

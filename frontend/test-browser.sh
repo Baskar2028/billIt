@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+unset DATABASE_URL VERCEL VERCEL_ENV VERCEL_URL
 cd "$(dirname "$0")"
 npm run build > /tmp/atexra-test-build.log 2>&1
 tmp=$(mktemp -d)

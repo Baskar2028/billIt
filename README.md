@@ -6,7 +6,7 @@ Use Python 3.11+ with venv and Node.js 24 with npm. From this directory, install
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r backend/requirements.txt
+.venv/bin/python -m pip install -r backend/requirements-dev.txt
 (cd frontend && npm ci)
 chmod +x start.sh
 ./start.sh
@@ -51,3 +51,15 @@ Open the same web address at any screen size. Below 768 px, navigation moves to 
 The default address works on the computer running the app. To preview a phone layout there, resize the browser window. For phone access use a trusted HTTPS server serving frontend/dist with SPA fallback to index.html and forwarding /api to Flask. Keep development servers private.
 
 With Playwright Chromium installed, run `./frontend/test-browser.sh` to check the mobile and desktop workflows on a disposable database using ports 5012 and 5192.
+
+## Single Vercel deployment
+
+Use the repository root as one project. The [Vercel Services configuration](https://vercel.com/docs/services/config-reference) in vercel.json routes /api and its subpaths to the Flask service. The Vite service builds frontend/dist and handles browser history fallback. Keep both variables in the Production environment only. Use a separate database and key if enabling previews.
+
+1. Create a Supabase project. Copy the [transaction pooler URI](https://supabase.com/docs/guides/database/connecting-to-postgres) on port 6543 from Connect, replacing the password placeholder with the URL-encoded password.
+2. Pause local billing. Run `./migrate.sh` in the repository root on the machine with the original database. Enter the pooler URI when prompted. If a login still has a sample password, the script asks for a new production password. Save the generated SECRET_KEY securely. The local logins stay unchanged. Resume billing on the deployed site after checking the imported data.
+3. Push the deployment commit to GitHub and import that repository once in Vercel. Use the repository root with no custom build overrides. Set DATABASE_URL to the same URI and SECRET_KEY to the generated key, then deploy. Open the deployment URL, sign in, and refresh /sales to check routing.
+
+The importer defaults to backend/instance/billing.db. Pass `--source /absolute/path/to/backup.db` for another SQLite file. A read-only check runs with `.venv/bin/python backend/migrate.py`. The importer creates the private atexra_billing schema in a transaction, checks rows and ID sequences, and refuses to replace an existing schema. It does not sync later changes. The production app never initializes or seeds a database. Download database backup returns a compressed JSON snapshot on PostgreSQL. Use Supabase database backups for full recovery. Local backups retain the SQLite format.
+
+The previously tracked instance/secret may remain in Git history. Never reuse it in production. Keep both deployment secrets out of client-side variables, Git and build logs.

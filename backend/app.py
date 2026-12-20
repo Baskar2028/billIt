@@ -1,27 +1,16 @@
-import os, sqlite3, tempfile, secrets
+import gzip, io, json, sqlite3, tempfile
+from collections import defaultdict
+from storage import configure, WRITE_LOCK
 from datetime import datetime
 from pathlib import Path
 from flask import Flask, request, session, send_file
 from werkzeug.security import generate_password_hash as hashpw, check_password_hash
 from sqlalchemy import event, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from billing import *
 
 app = Flask(__name__)
-root = Path(app.instance_path)
-root.mkdir(exist_ok=True)
-root.chmod(0o700)
-key = root / "secret"
-if not key.exists():
-    key.write_bytes(secrets.token_bytes(32))
-filename = os.environ.get("BILLING_DB", str(root / "billing.db"))
-app.config.update(
-    SECRET_KEY=key.read_bytes(),
-    SQLALCHEMY_DATABASE_URI="sqlite:///" + filename,
-    SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Strict",
-    MAX_CONTENT_LENGTH=3000000,
-)
+postgres = configure(app)
 db.init_app(app)
 
 
@@ -110,25 +99,37 @@ def seed():
         )
 
 
-with app.app_context():
+if not postgres:
+    with app.app_context():
 
-    @event.listens_for(db.engine, "connect")
-    def connect(conn, _):
-        conn.execute("PRAGMA foreign_keys=ON")
+        @event.listens_for(db.engine, "connect")
+        def connect(conn, _):
+            conn.execute("PRAGMA foreign_keys=ON")
 
-    db.create_all()
-    db.session.execute(text("BEGIN IMMEDIATE"))
-    if not User.query.first():
-        seed()
-    db.session.commit()
+        db.create_all()
+        db.session.execute(text("BEGIN IMMEDIATE"))
+        if not User.query.first():
+            seed()
+        db.session.commit()
+
+
+def grouped(model, key):
+    rows = defaultdict(list)
+    for row in model.query.order_by(model.tier if model is Price else model.id):
+        rows[getattr(row, key)].append(row)
+    return rows
 
 
 def state():
+    payments_by_sale = grouped(Payment, "sale")
+    sold = grouped(SaleItem, "sale")
+    bought = grouped(BuyItem, "purchase")
+    prices = grouped(Price, "product")
     sales = []
     for s in Sale.query.order_by(Sale.id.desc()):
         payments = [
             dict(date=str(a.created), mode=a.mode, amount=a.amount)
-            for a in Payment.query.filter_by(sale=s.id)
+            for a in payments_by_sale[s.id]
         ]
         paid = sum(a["amount"] for a in payments)
         sales.append(
@@ -136,7 +137,7 @@ def state():
                 s.data,
                 id=s.id,
                 cancelled=s.cancelled,
-                items=[i.data for i in SaleItem.query.filter_by(sale=s.id)],
+                items=[i.data for i in sold[s.id]],
                 payments=payments,
                 paid=paid,
                 balance=s.data["total"] - paid,
@@ -151,19 +152,18 @@ def state():
                 master(p),
                 code=p.code,
                 stock=p.stock,
-                rates=[
-                    r.rate
-                    for r in Price.query.filter_by(product=p.id).order_by(Price.tier)
-                ],
+                rates=[r.rate for r in prices[p.id]],
             )
-            for p in Product.query
+            for p in Product.query.order_by(Product.id)
         ],
-        customers=[dict(master(c), tier=c.tier) for c in Customer.query],
+        customers=[
+            dict(master(c), tier=c.tier) for c in Customer.query.order_by(Customer.id)
+        ],
         sales=sales,
         purchases=[
             dict(
                 master(p),
-                items=[i.data for i in BuyItem.query.filter_by(purchase=p.id)],
+                items=[i.data for i in bought[p.id]],
             )
             for p in Purchase.query.order_by(Purchase.id.desc())
         ],
@@ -282,6 +282,56 @@ def save(route, x):
     return {}
 
 
+def begin(write):
+    if postgres:
+        if write:
+            # Serialize writes across instances before reading stock or invoice IDs.
+            db.session.execute(
+                text("SELECT pg_advisory_xact_lock(:key)"), {"key": WRITE_LOCK}
+            )
+        else:
+            db.session.execute(
+                text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            )
+    else:
+        db.session.execute(text("BEGIN IMMEDIATE" if write else "BEGIN"))
+
+
+def postgres_backup():
+    rows = {
+        table.name: [
+            dict(row)
+            for row in db.session.execute(
+                table.select().order_by(table.c.id)
+            ).mappings()
+        ]
+        for table in db.metadata.sorted_tables
+    }
+    payload = json.dumps(rows, default=str, ensure_ascii=False).encode()
+    return send_file(
+        io.BytesIO(gzip.compress(payload)),
+        mimetype="application/gzip",
+        as_attachment=True,
+        download_name="billing.json.gz",
+    )
+
+
+@app.after_request
+def private(response):
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@app.get("/api")
+@app.get("/api/")
+def index():
+    return (
+        ({"error": "Sign in required"}, 401)
+        if not session.get("user")
+        else {"ok": True}
+    )
+
+
 @app.route("/api/<route>", methods=["GET", "POST"])
 def api(route):
     try:
@@ -301,7 +351,13 @@ def api(route):
         if not session.get("user"):
             return {"error": "Sign in required"}, 401
         if request.method == "GET":
+            if route not in ("state", "backup"):
+                return {"error": "Unknown operation"}, 404
+            if postgres:
+                begin(False)
             if route == "backup":
+                if postgres:
+                    return postgres_backup()
                 f = tempfile.TemporaryFile()
                 with tempfile.TemporaryDirectory() as d:
                     path = d + "/copy.db"
@@ -311,14 +367,18 @@ def api(route):
                     f.write(Path(path).read_bytes())
                 f.seek(0)
                 return send_file(f, as_attachment=True, download_name="billing.db")
-            db.session.execute(text("BEGIN"))
+            if not postgres:
+                begin(False)
             return state()
-        db.session.execute(text("BEGIN IMMEDIATE"))
+        begin(route not in ("quote", "estimate"))
         result = save(route, x)
         db.session.commit()
         return result
     except IntegrityError:
         return {"error": "Duplicate number, code or submission"}, 409
+    except SQLAlchemyError:
+        db.session.rollback()
+        return {"error": "Database unavailable. Check connection and migration."}, 503
     except (
         ValueError,
         ArithmeticError,
