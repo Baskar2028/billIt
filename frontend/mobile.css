@@ -1,0 +1,622 @@
+@media (max-width: 1023px) {
+  input,
+  select,
+  button,
+  .btn,
+  aside a {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  input,
+  select {
+    font-size: 16px;
+  }
+  .login article {
+    width: 100%;
+    max-width: 410px;
+    padding: 24px;
+    border-radius: 14px;
+  }
+  .login {
+    min-height: 100dvh;
+    padding: 16px;
+  }
+  .login button.absolute {
+    right: 0;
+    top: 0;
+  }
+  .login form > .btn {
+    width: 100%;
+    min-height: 50px;
+  }
+  .login input {
+    width: 100%;
+    border-radius: 9px;
+    padding: 13px;
+  }
+  .login input[name="password"] {
+    padding-right: 48px;
+  }
+  .login form {
+    scroll-padding-bottom: 80px;
+  }
+  .keyboard .login {
+    align-items: start;
+    padding-bottom: 50vh;
+  }
+  .keyboard .login form > .btn {
+    position: sticky;
+    bottom: 0;
+  }
+  .keyboard .login .brand {
+    margin-bottom: 4px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  main section > .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  main section > .grid > article:nth-child(n + 7) {
+    grid-column: 1/-1;
+  }
+  article {
+    padding: 15px;
+  }
+}
+.phone {
+  --inset: env(safe-area-inset-bottom, 0px);
+  --ink: #102b49;
+  --cyan: #007d93;
+  --line: #dfe7ef;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.phone main {
+  margin: 0;
+  min-height: 100dvh;
+}
+.phone section {
+  padding: 0;
+  max-width: 700px;
+}
+.phone fieldset,
+.stack,
+.transaction article,
+.editform,
+.choices,
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.phone fieldset:disabled {
+  opacity: 0.65;
+}
+.stack {
+  padding: 14px max(14px, env(safe-area-inset-right)) calc(90px + var(--inset))
+    max(14px, env(safe-area-inset-left));
+}
+.phone h1 {
+  font-size: 19px;
+  letter-spacing: -0.4px;
+}
+.phone h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.phone small,
+.phone dt {
+  color: #526880;
+  font-size: 12px;
+}
+.phone svg:not(.recharts-surface) {
+  width: 21px;
+  height: 21px;
+}
+.phone .top {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: #0c213d;
+  color: white;
+  gap: 8px;
+  padding: env(safe-area-inset-top) 14px 0;
+  height: calc(60px + env(safe-area-inset-top));
+}
+.top div {
+  flex: 1;
+  min-width: 0;
+}
+.top h1 {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.phone .top small {
+  color: #c3e5f1;
+}
+.phone button,
+.phone .btn,
+.phone .top a,
+.phone summary,
+.phone .all {
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.phone .top .add {
+  background: #194462;
+  color: #71f2ff;
+  border-radius: 10px;
+}
+.phone .top button:first-child {
+  margin-left: -10px;
+}
+.phone nav {
+  position: fixed;
+  z-index: 5;
+  bottom: 0;
+  inset-inline: 0;
+  background: white;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding-bottom: var(--inset);
+  box-shadow: 0 -4px 15px #09264b06;
+}
+.phone nav a {
+  height: 66px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #627388;
+  border-top: 3px solid transparent;
+}
+.phone nav a[aria-current] {
+  color: var(--cyan);
+  border-color: #08bcd5;
+  background: #effcff;
+}
+.phone article,
+.record,
+.metrics a,
+.menu,
+.quick,
+.phone details,
+.phone .profile,
+.empty {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  min-width: 0;
+}
+.between,
+.phone .tools,
+.phone .profile,
+.phone .menuitem,
+.metrics a div,
+.phone .all {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: space-between;
+}
+.between > * {
+  min-width: 0;
+}
+.phone .all {
+  color: var(--cyan);
+  font-weight: 600;
+  font-size: 13px;
+  gap: 1px;
+}
+.phone .profile,
+.phone .menuitem {
+  justify-content: flex-start;
+  gap: 14px;
+}
+.phone .profile svg,
+.quick svg {
+  color: var(--cyan);
+}
+.phone .menu {
+  padding: 0 14px;
+}
+.phone .menuitem {
+  min-height: 58px;
+  width: 100%;
+  text-align: left;
+  font-weight: 550;
+  border-bottom: 1px solid #e9eff4;
+}
+.phone .menuitem:last-child {
+  border: 0;
+}
+.phone .menuitem span {
+  flex: 1;
+}
+.phone .menuitem svg:last-child,
+.record svg {
+  color: #778ba1;
+}
+.greet h1 {
+  font-size: 22px;
+}
+.metrics,
+.actions,
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.metrics a {
+  padding: 12px;
+}
+.metrics a div {
+  justify-content: start;
+  font-size: 12px;
+  font-weight: 550;
+  gap: 6px;
+  color: #52657d;
+}
+.phone .metrics svg {
+  color: #078ba1;
+  width: 16px;
+  height: 16px;
+}
+.metrics strong {
+  display: block;
+  font-size: clamp(16px, 4.6vw, 21px);
+  letter-spacing: -0.5px;
+  margin-top: 5px;
+}
+.metrics a:nth-child(-n + 2) strong {
+  color: #02765b;
+}
+.metrics a:last-child strong {
+  color: #bc384b;
+}
+.phone .btn,
+.phone input,
+.phone select,
+.phone .tools button,
+.stepper button {
+  border-radius: 9px;
+  min-height: 46px;
+}
+.phone .btn {
+  font-size: 14px;
+  padding: 10px;
+  line-height: 1.3;
+}
+.phone .primary,
+.phone .dock .btn {
+  background: #103556;
+  color: white;
+  font-weight: 650;
+  min-height: 49px;
+}
+.phone .primary svg {
+  color: #62e4f3;
+}
+.phone .quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 10px 2px;
+}
+.quick a {
+  display: flex;
+  text-align: center;
+  align-items: center;
+  flex-direction: column;
+  font-weight: 550;
+  font-size: 12px;
+  padding: 4px 6px;
+  gap: 6px;
+}
+.phone .record {
+  display: grid;
+  gap: 7px;
+}
+.phone .record.between {
+  display: flex;
+}
+.record b {
+  font-size: 14px;
+}
+.record strong {
+  font-size: 15px;
+}
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 650;
+  border-radius: 6px;
+  padding: 4px 7px;
+  white-space: nowrap;
+}
+.good {
+  background: #def8ef;
+  color: #006647;
+}
+.warn {
+  background: #fff1ce;
+  color: #875000;
+}
+.bad {
+  background: #ffe8eb;
+  color: #a72f40;
+}
+.phone dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(103px, 1fr));
+  gap: 10px;
+  padding: 10px 0 0;
+  border-top: 1px solid #edf1f5;
+  margin-top: 6px;
+}
+.phone dd {
+  font-weight: 600;
+}
+.phone .empty {
+  color: #64778d;
+  text-align: center;
+  padding: 22px;
+}
+.phone label {
+  font-size: 13px;
+  min-width: 0;
+}
+.phone input,
+.phone select {
+  font-size: 16px;
+  width: 100%;
+  min-width: 0;
+  scroll-margin: 90px 0 145px;
+}
+.phone input[type="date"] {
+  appearance: none;
+  max-width: 100%;
+}
+.find {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.find svg {
+  position: absolute;
+  top: 13px;
+  left: 12px;
+  color: #687e94;
+}
+.find input {
+  padding-left: 41px;
+}
+.tools button,
+.stepper button {
+  border: 1px solid #d3dfe9;
+  background: white;
+}
+.tools button.selected {
+  background: #ccf5fa;
+}
+.phone .sheet[open] {
+  margin: auto auto 0;
+  width: min(100%, 640px);
+  max-height: min(87dvh, var(--visible, 87dvh));
+  padding: 12px 18px calc(18px + var(--inset));
+  border-radius: 16px 16px 0 0;
+  overscroll-behavior: contain;
+}
+.sheet .find {
+  flex: none;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.choices {
+  overflow: auto;
+  gap: 0;
+}
+.phone .choices button {
+  flex-direction: column;
+  align-items: start;
+  gap: 3px;
+  text-align: left;
+  flex-shrink: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.choices span,
+.tax {
+  color: var(--cyan);
+  font-size: 13px;
+}
+.phone .dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: white;
+  padding: 10px 14px calc(10px + var(--inset));
+  margin: 0 -14px;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 12px #0b224308;
+}
+.phone .dock > .btn {
+  width: 100%;
+}
+.phone .stack:has(.dock) {
+  padding-bottom: 0;
+}
+.phone .stack:has(.dock) fieldset,
+.phone .transaction,
+.phone .editform {
+  min-height: calc(100dvh - 75px - env(safe-area-inset-top));
+}
+.phone .dock {
+  margin-top: auto;
+}
+.phone .dock .total {
+  font-weight: 700;
+  font-size: 16px;
+  text-align: left;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: end;
+  gap: 8px;
+}
+.stepper input {
+  text-align: center;
+}
+.pair {
+  align-items: end;
+}
+.phone summary,
+.phone .pick {
+  width: 100%;
+  justify-content: space-between;
+  font-weight: 650;
+  text-align: left;
+}
+.phone summary::after {
+  content: "⌄";
+  font-size: 18px;
+}
+.phone details {
+  padding: 6px 14px;
+}
+.phone .toast {
+  inset: auto 12px calc(90px + var(--inset));
+  border-radius: 10px;
+  text-align: center;
+}
+.phone .success {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 26px 12px;
+}
+.phone .success svg {
+  color: #008264;
+  width: 44px;
+  height: 44px;
+}
+.success strong {
+  font-size: 24px;
+}
+.keyboard .phone nav {
+  display: none;
+}
+.keyboard .phone .dock {
+  position: static;
+}
+.keyboard .phone .stack {
+  padding-bottom: 55vh;
+}
+.keyboard .phone .top {
+  position: relative;
+}
+.phone a:active,
+.phone button:active {
+  opacity: 0.75;
+}
+.skeleton {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 24px;
+}
+.skeleton div {
+  height: 92px;
+  border-radius: 12px;
+  background: #dae5ef;
+}
+@media (max-width: 360px) {
+  .metrics a {
+    padding: 9px;
+  }
+  .phone .metrics a div {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .phone .metrics svg {
+    width: 13px;
+  }
+  .phone .actions .btn,
+  .phone .dock .btn {
+    font-size: 12px;
+  }
+  .phone .quick a {
+    font-size: 11px;
+  }
+}
+.toast {
+  pointer-events: none;
+}
+html:has(.phone) {
+  scroll-padding: calc(62px + env(safe-area-inset-top)) 0
+    calc(92px + env(safe-area-inset-bottom));
+}
+.phone .stack fieldset > .row:last-child {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.phone .stack fieldset > .row:last-child > .red {
+  margin: 6px 0 16px;
+}
+.phone .actions {
+  margin-bottom: 6px;
+}
+.phone .stack:has(.dock) fieldset:has(.editform) {
+  min-height: 0;
+}
+.phone .stack:has(.dock) .editform {
+  flex: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phone .sheet[open] {
+    animation: slideup 0.15s ease-out;
+  }
+  .phone nav a,
+  .phone .btn {
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .skeleton div {
+    animation: load 1s alternate infinite;
+  }
+  @keyframes slideup {
+    from {
+      transform: translateY(12px);
+      opacity: 0.5;
+    }
+  }
+  @keyframes load {
+    to {
+      opacity: 0.45;
+    }
+  }
+}
+@media (min-width: 768px) {
+  .wide-detail {
+    max-width: 860px;
+  }
+  .wide-detail nav {
+    display: none;
+  }
+  .wide-detail .stack {
+    padding-bottom: 16px;
+  }
+}
