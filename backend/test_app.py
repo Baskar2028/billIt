@@ -20,9 +20,14 @@ def test_workflow():
     def state():
         return c.get("/api/state").json
 
+    status = c.get("/api/session")
+    assert status.status_code == 200
+    assert status.json == {"authenticated": False}
+    assert "no-store" in status.headers["Cache-Control"]
     assert c.get("/api/state").status_code == 401
     post("login", False, name="admin", password="bad")
     post("login", name="admin", password="Admin@123")
+    assert c.get("/api/session").json == {"authenticated": True}
     post(
         "products",
         name="Example",
@@ -108,6 +113,9 @@ def test_workflow():
     post("cancel", id=1)
     post("cancel", False, id=1)
     assert stock() == 1560000
+    post("logout")
+    assert c.get("/api/session").json == {"authenticated": False}
+    assert c.get("/api/state").status_code == 401
 
 
 def test_concurrent_sales():

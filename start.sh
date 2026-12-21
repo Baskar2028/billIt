@@ -28,9 +28,9 @@ stop_started_services() {
 }
 trap stop_started_services EXIT
 
-# Probe without a session. The expected 401 identifies the protected API.
+# Check readiness without requesting protected billing records.
 api_running() {
-  curl --noproxy "*" -s --max-time 2 "$1/api/state" | grep -q '"Sign in required"'
+  curl --noproxy "*" -s --max-time 2 "$1/api/session" | grep -q '"authenticated"'
 }
 frontend_running() {
   curl --noproxy "*" -fs --max-time 2 "$frontend/" | grep -q 'ATEXRA • Billing'

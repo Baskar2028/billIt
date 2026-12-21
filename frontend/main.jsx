@@ -367,7 +367,8 @@ function App() {
   }
   const reload = () => {
     fail("");
-    return api("state")
+    return api("session")
+      .then(({ authenticated }) => (authenticated ? api("state") : null))
       .then(data)
       .catch((e) => (e.status === 401 ? data(null) : fail(e.message)));
   };

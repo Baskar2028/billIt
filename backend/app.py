@@ -202,6 +202,14 @@ def private(response):
     return response
 
 
+@app.get("/api/session")
+def session_status():
+    # Safe for signed-out browsers and startup probes. Never include billing data.
+    return {"authenticated": bool(session.get("user"))}, 200, {
+        "X-ATEXRA-Service": "billing-turso" if remote else "billing-sqlite"
+    }
+
+
 @app.get("/api/health")
 def health():
     try:
@@ -296,5 +304,23 @@ def api(route):
         }, 400
 
 
+def already_running():
+    from http.client import HTTPConnection, HTTPException
+
+    connection = HTTPConnection("127.0.0.1", 5000, timeout=2)
+    try:
+        connection.request("GET", "/api/session")
+        response = connection.getresponse()
+        expected = "billing-turso" if remote else "billing-sqlite"
+        return response.status == 200 and response.getheader("X-ATEXRA-Service") == expected
+    except (OSError, HTTPException):
+        return False
+    finally:
+        connection.close()
+
+
 if __name__ == "__main__":
-    app.run(port=5000)
+    if already_running():
+        print("Billing backend is already running at http://127.0.0.1:5000/api/health")
+    else:
+        app.run(host="127.0.0.1", port=5000)

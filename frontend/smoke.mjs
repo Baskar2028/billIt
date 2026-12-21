@@ -9,12 +9,18 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME });
 try {
   let p = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   p.setDefaultTimeout(8000);
+  const initialRequests = [];
+  p.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/api/")) initialRequests.push(path);
+  });
   p.on("pageerror", console.error);
   p.on("dialog", (d) => d.accept());
   await p.goto(process.env.TEST_URL || "http://127.0.0.1:5173");
   let click = (name) => p.getByText(name, { exact: true }).first().click();
   await p.locator("[name=name]").fill("admin");
   await p.locator("[name=password]").fill("Admin@123");
+  assert.deepEqual(initialRequests, ["/api/session"]);
   await click("Sign in");
   await click("Create invoice");
   await p.locator("section select").first().selectOption("1");

@@ -12,6 +12,8 @@ chmod +x start.sh
 ./start.sh
 ```
 
+Use `./start.sh` on its own. It starts both services. To run them in two terminals instead, use `.venv/bin/python backend/app.py` and `cd frontend && npm run dev`. Repeating a command while the billing service is active reports its address. Stop the original command with Ctrl+C before restarting it.
+
 Open http://127.0.0.1:5173 in a browser. Vite proxies /api to Flask on port 5000. Both bind to loopback. Use Ctrl+C to stop both servers. Subsequent launches only need ./start.sh. Turso requires network access. The launcher verifies /api/health through Vite before announcing readiness. Use separate browser profiles to operate two accounts simultaneously.
 
 ## Database and deployment

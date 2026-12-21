@@ -11,7 +11,7 @@ node node_modules/vite/bin/vite.js preview --port 5192 >"$tmp/web.log" 2>&1 &
 web=$!
 trap 'kill "$web" "$api" 2>/dev/null || true' EXIT
 for i in {1..50};do
- if curl -s "$TEST_URL/api/state" | grep -q 'Sign in required';then break;fi
+ if curl -s "$TEST_URL/api/session" | grep -q 'authenticated';then break;fi
  sleep .2
 done
 kill -0 "$web" "$api"
