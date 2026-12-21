@@ -4,6 +4,6 @@ const proxy = {
 };
 export default {
   plugins: [tailwind()],
-  server: { host: "127.0.0.1", strictPort: true, proxy },
+  server: { port: 5173, host: "127.0.0.1", strictPort: true, proxy },
   preview: { host: "127.0.0.1", strictPort: true, proxy },
 };

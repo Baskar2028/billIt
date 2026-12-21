@@ -18,3 +18,7 @@ android/
 backend/test_*.py
 frontend/*test*.mjs
 frontend/smoke.mjs
+backend/migrate.py
+**/backups/
+**/*.bak
+**/*.db-*

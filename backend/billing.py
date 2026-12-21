@@ -1,6 +1,7 @@
 from decimal import Decimal as D, ROUND_HALF_UP
 from datetime import date
 from models import *
+from records import lookup, find, add, last_sale
 
 
 def check(ok, message="Invalid input"):
@@ -29,7 +30,7 @@ def qty(n):
 
 
 def get(m, i):
-    obj = db.session.get(m, int(i))
+    obj = lookup(m, i)
     check(obj, "Record missing")
     return obj
 
@@ -44,8 +45,7 @@ def quote(x, buy=False):
     number = (
         string(x, "number")
         if buy
-        else company["prefix"]
-        + str((db.session.query(func.max(Sale.id)).scalar() or 0) + 1).zfill(5)
+        else company["prefix"] + str(last_sale() + 1).zfill(5)
     )
     out = dict(
         date=day, number=number, company=company, items=[], quantity=0, taxable=0, gst=0
@@ -82,9 +82,7 @@ def quote(x, buy=False):
         check(q and (p.data["unit"] == "Kilogram" or q % 1000 == 0), "Check quantity")
         check(buy or p.stock >= q, "Insufficient stock for " + p.code)
         default = (
-            p.data["cost"]
-            if buy
-            else Price.query.filter_by(product=p.id, tier=c.tier).one().rate
+            p.data["cost"] if buy else find(Price, product=p.id, tier=c.tier)[0].rate
         )
         rate = value(line["rate"]) if "rate" in line else default
         tax = value(line["tax"]) if buy and "tax" in line else p.data["tax"]
@@ -129,9 +127,7 @@ def quote(x, buy=False):
 def move(p, q, kind, reason, token):
     check(p.stock + q >= 0, "Insufficient stock")
     p.stock += q
-    db.session.add(
-        Movement(product=p.id, quantity=q, reason=reason, kind=kind, token=token)
-    )
+    add(Movement(product=p.id, quantity=q, reason=reason, kind=kind, token=token))
 
 
 def payment(s, amount, mode, token):
@@ -140,11 +136,10 @@ def payment(s, amount, mode, token):
         "Invalid payment",
     )
     check(
-        amount + sum(a.amount for a in Payment.query.filter_by(sale=s.id))
-        <= s.data["total"],
+        amount + sum(a.amount for a in find(Payment, sale=s.id)) <= s.data["total"],
         "Payment exceeds balance",
     )
-    db.session.add(Payment(sale=s.id, amount=amount, mode=mode, token=token))
+    add(Payment(sale=s.id, amount=amount, mode=mode, token=token))
 
 
 def finalize(x, buy):
@@ -153,26 +148,24 @@ def finalize(x, buy):
     items = data.pop("items")
     fields = dict(number=data["number"], data=data, token=token)
     if buy:
-        supplier = Supplier.query.filter_by(name=data["name"]).first() or Supplier(
+        supplier = next(iter(find(Supplier, name=data["name"])), None) or Supplier(
             name=data["name"]
         )
         supplier.contact = data["contact"]
-        db.session.add(supplier)
-        db.session.flush()
+        add(supplier, flush=True)
         doc = Purchase(**fields, supplier=supplier.id, reference=data["reference"])
     else:
         check(
             data["number"] == x["number"], "Invoice sequence changed. Refresh and retry"
         )
         doc = Sale(**fields, customer=data["customer"]["id"])
-    db.session.add(doc)
-    db.session.flush()
+    add(doc, flush=True)
     for i in items:
         p = get(Product, i["product"])
         item = BuyItem(purchase=doc.id) if buy else SaleItem(sale=doc.id)
         item.product = p.id
         item.data = i
-        db.session.add(item)
+        add(item)
         move(
             p,
             i["quantity"] * (1 if buy else -1),

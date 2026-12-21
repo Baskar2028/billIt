@@ -118,7 +118,15 @@ async function api(path, x) {
           }
         : { cache: "no-store", signal: AbortSignal.timeout?.(15000) },
     );
-    a = await r.json();
+    if (!r.headers.get("content-type")?.includes("application/json")) {
+      a = {
+        error: x
+          ? "Request unconfirmed. Check saved records before retrying."
+          : "The billing API returned an unexpected response. Check /api/health.",
+      };
+    } else {
+      a = await r.json();
+    }
   } catch {
     throw Error(
       x && !["quote", "estimate", "login"].includes(path)
@@ -126,7 +134,7 @@ async function api(path, x) {
         : "Cannot reach billing server. Check your connection and retry.",
     );
   }
-  if (!r.ok) {
+  if (!r.ok || a.error) {
     if (r.status === 401 && path !== "state") location.reload();
     throw Object.assign(Error(a.error), { status: r.status });
   }

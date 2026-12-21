@@ -1,9 +1,11 @@
 import tempfile, os, uuid, subprocess, sys
 
-for key in ("DATABASE_URL", "VERCEL", "VERCEL_ENV", "VERCEL_URL"):
-    os.environ.pop(key, None)
+from test_fixture import create
+
+os.environ["BILLING_DATABASE"] = "sqlite"
 tmp = tempfile.TemporaryDirectory()
 os.environ["BILLING_DB"] = tmp.name + "/test.db"
+create(os.environ["BILLING_DB"])
 from app import app
 
 
@@ -136,3 +138,17 @@ def test_concurrent_sales():
 
     with ThreadPoolExecutor(2) as pool:
         assert sorted(pool.map(sell, ["admin", "operator"])) == [200, 400]
+
+
+def test_missing_database_stops_without_creation(tmp_path):
+    missing = tmp_path / "missing.db"
+    result = subprocess.run(
+        [sys.executable, "-c", "import app"],
+        cwd=os.path.dirname(__file__),
+        env=dict(os.environ, BILLING_DB=str(missing)),
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode != 0
+    assert "No database created" in result.stderr
+    assert not missing.exists()

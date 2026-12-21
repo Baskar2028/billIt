@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-unset DATABASE_URL VERCEL VERCEL_ENV VERCEL_URL
 cd "$(dirname "$0")"
 npm run build > /tmp/atexra-test-build.log 2>&1
 tmp=$(mktemp -d)
-export BILLING_DB=$tmp/test.db BILLING_API_PORT=5012 TEST_DB_ONLY=yes TEST_URL=http://127.0.0.1:5192
+export BILLING_DATABASE=sqlite BILLING_DB=$tmp/test.db BILLING_API_PORT=5012 TEST_DB_ONLY=yes TEST_URL=http://127.0.0.1:5192
+../.venv/bin/python ../backend/test_fixture.py "$BILLING_DB"
 ../.venv/bin/python -m flask --app ../backend/app run --port "$BILLING_API_PORT" >"$tmp/api.log" 2>&1 &
 api=$!
 node node_modules/vite/bin/vite.js preview --port 5192 >"$tmp/web.log" 2>&1 &
