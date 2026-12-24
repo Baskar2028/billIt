@@ -35,8 +35,19 @@ def get(m, i):
     return obj
 
 
+def product_unit(p):
+    unit = p.data["unit"]
+    # Older catalogue entries use Pieces even on packs explicitly labelled JAAR.
+    if unit == "Pieces" and not p.data.get("unitConfirmed") and p.data["name"].upper().endswith((" JAAR", " JAR")):
+        return "Jars"
+    return "Jars" if unit == "Jar" else unit
+
+
 def master(o):
-    return dict(o.data, id=o.id)
+    result = dict(o.data, id=o.id)
+    if isinstance(o, Product):
+        result["unit"] = product_unit(o)
+    return result
 
 
 def quote(x, buy=False):
@@ -70,6 +81,7 @@ def quote(x, buy=False):
             local=local,
         )
     seen = set()
+    group_bases = {}
     check(x["items"], "Add products")
     for line in x["items"]:
         p = get(Product, line["product"])
@@ -88,14 +100,22 @@ def quote(x, buy=False):
         tax = value(line["tax"]) if buy and "tax" in line else p.data["tax"]
         check(tax <= 10000)
         base = rounded(D(q) * rate / 1000)
-        gst = rounded(D(base) * tax / 10000)
+        if local:
+            # Allocate the rounded half-tax per HSN/rate across its lines.
+            key = (p.data["hsn"], tax)
+            prior = group_bases.get(key, 0)
+            group_bases[key] = prior + base
+            half_rate = D(tax) / 20000
+            gst = 2 * (rounded((prior + base) * half_rate) - rounded(prior * half_rate))
+        else:
+            gst = rounded(D(base) * tax / 10000)
         check(base < 10**13)
         out["items"].append(
             dict(
                 product=p.id,
                 name=p.data["name"],
                 hsn=p.data["hsn"],
-                unit=p.data["unit"],
+                unit=product_unit(p),
                 quantity=q,
                 rate=rate,
                 tax=tax,
@@ -115,7 +135,7 @@ def quote(x, buy=False):
         paid = value(x.get("received", 0))
         check(paid <= total, "Payment exceeds total")
         out.update(
-            cgst=(g + 1) // 2 if local else 0,
+            cgst=g // 2 if local else 0,
             sgst=g // 2 if local else 0,
             igst=0 if local else g,
             paid=paid,

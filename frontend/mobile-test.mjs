@@ -2,11 +2,12 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 assert.equal(process.env.TEST_DB_ONLY, "yes");
 const root = process.env.TEST_URL || "http://127.0.0.1:5174";
-const browser = await chromium.launch({ executablePath: process.env.CHROME });
-const p = await browser.newPage({
+const browser = await chromium.launchPersistentContext("", {
+  executablePath: process.env.CHROME,
   viewport: { width: 390, height: 844 },
   hasTouch: true,
 });
+const p = await browser.newPage();
 p.setDefaultTimeout(6000);
 const errors = [];
 p.on("pageerror", (e) => {
@@ -28,11 +29,17 @@ const download = async (t) => {
 };
 try {
   await p.goto(root);
+  await p.getByText("Install app").waitFor();
+  await p.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  const session = await p.context().newCDPSession(p);
+  assert.deepEqual((await session.send("Page.getAppManifest")).errors, []);
   await field("name", "admin");
   await field("password", "Admin@123");
   await click("Sign in");
   await at("nav").waitFor();
-  assert.equal(await p.locator('link[rel="manifest"]').count(), 0);
+  assert.equal(await p.locator('link[rel="manifest"]').count(), 1);
   await p.screenshot({ path: "/tmp/mobile-home.png" });
   for (let w of [320, 360, 375, 390, 412, 430, 768, 1024, 1440]) {
     await width(w);
@@ -68,6 +75,9 @@ try {
   await width(360);
   await url("/");
   await click("More");
+  await p.context().grantPermissions(["notifications"], { origin: root });
+  await click("Notifications · Off");
+  await p.getByText("Notifications · On").waitFor();
   await click("Customers");
   await click("Add customer");
   let suffix = Date.now().toString();
@@ -107,13 +117,21 @@ try {
   await at("dialog .btn").click();
   await click("Save purchase");
   await at(".transaction").waitFor({ state: "detached" });
+  await p.waitForFunction(async () =>
+    (await (await navigator.serviceWorker.ready).getNotifications()).some(
+      (n) => n.body === "Purchase saved",
+    ),
+  );
+  await url("/more");
+  await click("Notifications · On");
+  await p.getByText("Notifications · Off").waitFor();
   await url("/stock");
   await click("Chocolate " + suffix);
   await click("Adjust stock");
   await field("quantity", "2");
   await field("reason", "Count");
   await click("Save adjustment");
-  await p.getByText("Closing · 3 Pieces", { exact: true }).first().waitFor();
+  await p.getByText("Closing · 3 Jars", { exact: true }).first().waitFor();
   await url("/sales");
   await at(".primary").click();
   await click("Select customer");

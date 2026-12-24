@@ -153,6 +153,7 @@ def save(route, x):
                 mrp=value(x["mrp"]),
                 cost=value(x["cost"]),
                 unit=string(x, "unit"),
+                unitConfirmed=True,
                 status=string(x, "status"),
             )
         obj.data = data

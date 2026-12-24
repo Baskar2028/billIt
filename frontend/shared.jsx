@@ -1,3 +1,4 @@
+import { Install } from "./device";
 import React, { useState as use, useEffect } from "react";
 import {
   LayoutDashboard,
@@ -91,7 +92,7 @@ const sum = (a, k) => a.reduce((n, r) => n + r[k], 0),
       v.toString(16).padStart(2, "0"),
     ).join("");
 const modes = ["Cash", "UPI", "Bank Transfer"],
-  units = ["Pieces", "Jar", "Box", "Carton", "Packet", "Kilogram"];
+  units = ["Jars", "Pieces", "Box", "Carton", "Packet", "Kilogram"];
 const status = (s) =>
   s.cancelled
     ? "Cancelled"
@@ -250,6 +251,7 @@ function Login({ reload }) {
           {error && <p className="red">{error}</p>}
           <B disabled={waiting}>{waiting ? "Signing in…" : "Sign in"}</B>
         </form>
+        <Install />
         <p className="mt-7 muted text-xs">ATEXRA — Beyond the Obvious.</p>
       </article>
     </div>
@@ -494,7 +496,7 @@ function Summary({ s }) {
           : {}),
         "Total GST": M(s.gst),
         Subtotal: M(s.subtotal),
-        "Round off": M(s.adjustment),
+        "Rounded off": M(s.adjustment),
         "Grand total": M(s.total),
         ...(s.customer
           ? { Received: M(s.paid), Balance: M(s.balance), Status: status(s) }

@@ -96,7 +96,10 @@ def test_workflow():
             "paid",
             "balance",
         ]
-    ] == [47916345, 2395817, 50312162, 38, 50312200, 50271000, 41200]
+    ] == [47916345, 2395818, 50312163, 37, 50312200, 50271000, 41200]
+    assert s["cgst"] == s["sgst"] == 1197909
+    assert sum(i["gst"] for i in s["items"]) == s["gst"]
+    assert s["items"][0]["unit"] == "Jars"
     assert stock() == 1200000
     post("pay", id=1, amount=412, mode="UPI", token="paid")
     assert state()["sales"][0]["balance"] == 0

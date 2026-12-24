@@ -1,3 +1,4 @@
+import { Device } from "./device";
 import React, { useState as state, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -796,6 +797,7 @@ export function Phone(props) {
             {d.company.name}
           </div>
         </article>
+        <Device />
         <div className="menu">
           {[2, 3, 4, 6, 7, 8].map((i) => (
             <Row key={i} icon={icons[i]} to={"/" + paths[i]}>

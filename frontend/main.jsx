@@ -1,3 +1,4 @@
+import { Device, notifyDevice } from "./device";
 import React, { useState as use, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -407,6 +408,7 @@ function App() {
     try {
       let a = await api(route, { token: token(), ...x });
       saved = true;
+      notifyDevice(route);
       dirty.current = false;
       let fresh = await api("state");
       data(fresh);
@@ -793,6 +795,7 @@ function Workspace({
         </div>
       ) : idx === 8 ? (
         <article>
+          <Device />
           <h2>Company & billing preferences</h2>
           <Editor route="company" d={d} save={save} />
           <div className="row mt-6">
@@ -946,19 +949,3 @@ createRoot(document.getElementById("root")).render(
     router={createBrowserRouter([{ path: "*", element: <App /> }])}
   />,
 );
-// Retire the earlier ATEXRA preview cache for returning browsers.
-if (
-  navigator.serviceWorker?.controller?.scriptURL ===
-  location.origin + "/sw.js"
-) {
-  caches
-    .keys()
-    .then(async (keys) => {
-      const old = keys.filter((key) => key.startsWith("atexra-static-"));
-      if (!old.length) return;
-      const registration = await navigator.serviceWorker.getRegistration("/");
-      await registration?.unregister();
-      await Promise.all(old.map((key) => caches.delete(key)));
-    })
-    .catch(console.warn);
-}

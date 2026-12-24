@@ -151,8 +151,8 @@ export function invoice(s) {
     [
       ["Total quantity", s.quantity / 1000, "Taxable", rs(s.taxable)],
       ["GST", rs(s.gst), "Subtotal", rs(s.subtotal)],
-      ["Round off", rs(s.adjustment), "Grand total", rs(s.total)],
-      ["Received", rs(s.paid), "Balance", rs(s.balance)],
+      ["Received", rs(s.paid), "Rounded off", rs(s.adjustment)],
+      ["", "", "Grand total", rs(s.total)],
     ],
     { styles: { fontSize: 10, cellPadding: 2 } },
   );
