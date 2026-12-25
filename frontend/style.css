@@ -219,3 +219,46 @@ small {
   border-top: 4px solid #14b9d4;
   box-shadow: 0 16px 55px #16325312;
 }
+
+.manage-row, .manage-row label, .manage-row button, .app-info label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+}
+.manage-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.manage-row.bulk, .app-info {
+  border-top: 1px solid #e0e8ef;
+  margin-top: 14px;
+  padding: 8px 0;
+}
+.manage-row label, .manage-row button, .app-info label {
+  cursor: pointer;
+  min-height: 36px;
+  font-size: 13px;
+}
+.manage-row button {
+  padding: 4px 9px;
+  color: #ad2736;
+  background: #fff1f2;
+  border-radius: 8px;
+}
+.manage-row button:disabled { opacity: .55; cursor: default }
+.manage-row input[type=checkbox], .app-info input[type=checkbox] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  accent-color: #087b86;
+}
+td .manage-row {flex-wrap: nowrap}
+td .manage-row span {display:none}
+.phone .manage-row button, .phone .manage-row label {min-height:44px}
+.phone .manage-row:not(.bulk) {padding: 0 8px 6px}
+.app-info label {margin-bottom: 16px}
+.large-text body, .large-text .phone .record, .large-text table {font-size:16px}
+.large-text body :is(small, label, td, dt, th, .muted, .manage-row button) {font-size:15px}

@@ -163,3 +163,63 @@ def test_missing_database_stops_without_creation(tmp_path):
     assert result.returncode != 0
     assert "No database created" in result.stderr
     assert not missing.exists()
+
+
+def test_admin_removal():
+    client = app.test_client()
+
+    def post(route, expected=200, **fields):
+        response = client.post("/api/" + route, json=fields)
+        assert response.status_code == expected, response.json
+        return response.json
+
+    def state():
+        return client.get("/api/state").json
+
+    def delete(kind, ids, expected=200):
+        return post("delete", expected, kind=kind, ids=ids)
+
+    post("login", name="operator", password="Operator@123")
+    delete("products", [3], 403)
+    post("login", name="admin", password="Admin@123")
+    delete("products", [], 400)
+    delete("customers", [3, 3], 400)
+    original_moves = state()["moves"]
+    delete("pricing", [3, 4])
+    order = dict(
+        date="2026-12-25",
+        customer=3,
+        place="27",
+        items=[dict(product=3, quantity=1201)],
+    )
+    post("purchases", **order, name="Shop", number="Test2", reference="2", token="buy2")
+    purchase = state()["purchases"][0]["id"]
+    post("quote", 400, **order)
+    post("pricing", id=3, rates=[10, 11, 12])
+    number = post("quote", **order)["number"]
+    sale = post(
+        "sales", **order, number=number, token="sale2", received=50, mode="Cash"
+    )["id"]
+    before = state()
+    delete("customers", [4, 3], 400)
+    delete("products", [4, 3], 400)
+    delete("purchases", [purchase], 400)
+    assert before == state()
+    delete("payments", [before["sales"][0]["payments"][0]["id"]])
+    assert state()["sales"][0]["paid"] == 0
+    post("pay", id=sale, amount=50, mode="Cash", token="pay2")
+    delete("sales", [sale])
+    delete("sales", [sale], 400)
+    assert state()["nextSaleId"] == sale + 1
+    assert post("quote", **order)["number"] != number
+    delete("purchases", [purchase])
+    post("adjust", id=3, quantity=5, reason="count", token="change3")
+    delete("adjustments", [state()["moves"][0]["id"]])
+    assert state()["products"][2]["stock"] == 1200000
+    assert state()["moves"] == original_moves
+    delete("customers", [3, 4])
+    delete("products", [3, 4])
+    assert all(
+        p["id"] not in (3, 4) for p in state()["products"] + state()["customers"]
+    )
+    post("pricing", 400, id=3, rates=[10, 11, 12])

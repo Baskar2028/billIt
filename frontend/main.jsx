@@ -1,3 +1,4 @@
+import { Admin, Manage, AppInfo } from "./manage";
 import { Device, notifyDevice } from "./device";
 import React, { useState as use, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -91,6 +92,7 @@ function Billing({ d, buy, save, back, phone, dirty, due }) {
   let list = d.products.filter(
     (p) =>
       p.status === "Active" &&
+      (buy || p.rates.every((v) => v != null)) &&
       match(p, query) &&
       !x.items.some((i) => i.product === p.id),
   );
@@ -164,7 +166,7 @@ function Billing({ d, buy, save, back, phone, dirty, due }) {
             : "New invoice " +
               (s?.number ||
                 d.company.prefix +
-                  String((d.sales[0]?.id || 0) + 1).padStart(5, "0"))}
+                  String(d.nextSaleId).padStart(5, "0"))}
         </h2>
         <button className="ml-auto" onClick={back}>
           Close <X />
@@ -413,6 +415,10 @@ function App() {
       let fresh = await api("state");
       data(fresh);
       open(null);
+      if (route === "delete") {
+        notify("Deleted successfully");
+        return true;
+      }
       notify("Saved successfully");
       if (phone) {
         const dest =
@@ -445,99 +451,104 @@ function App() {
   }
   return (
     <Saving.Provider value={pending}>
-      <ScrollRestoration />
-      <div className={mobile ? "phone" : collapsed ? "small" : ""}>
-        {!mobile && (
-          <aside>
-            <div className="brand">
-              <Layers />
-              <span>ATEXRA</span>
-            </div>
-            {menus.map((m, i) => {
-              let Icon = icons[i];
-              return (
-                <NavLink title={m} key={m} to={"/" + paths[i]}>
-                  <Icon />
-                  <span>{m}</span>
-                </NavLink>
-              );
-            })}
-            <button
-              title="Logout"
-              onClick={async () => {
-                await api("logout", {});
-                data(null);
-                go("/");
-              }}
-            >
-              <LogOut />
-              <span>Logout</span>
-            </button>
-          </aside>
-        )}
-        <main>
+      <Admin.Provider value={d.user === "admin" ? save : null}>
+        <ScrollRestoration />
+        <div className={mobile ? "phone" : collapsed ? "small" : ""}>
           {!mobile && (
-            <header>
-              <button
-                aria-label="Toggle sidebar"
-                onClick={() => collapse(!collapsed)}
-              >
-                <PanelLeft />
-              </button>
-              <b>{d.company.name}</b>
-              <div className="ml-auto row muted">
-                <CalendarDays />
-                {today()}
+            <aside>
+              <div className="brand">
+                <Layers />
+                <span>ATEXRA</span>
               </div>
-              <b className="capitalize">{d.user}</b>
-            </header>
-          )}
-          <section
-            className={!mobile && phone ? "phone wide-detail" : undefined}
-          >
-            <Workspace
-              key={location.pathname}
-              {...{
-                page,
-                idx,
-                d,
-                go,
-                save,
-                open,
-                phone,
-                dirty,
-                logout,
-                notify,
-                pending,
-              }}
-              newDoc={location.pathname.endsWith("/new")}
-            />
-          </section>
-        </main>
-        {modal && (
-          <dialog onCancel={() => open(null)}>
-            <div className="row mb-5">
-              <h1>
-                {modal.title || modal.r?.number || modal.r?.name || modal.route}
-              </h1>
-              <button className="ml-auto" onClick={() => open(null)}>
-                <X />
+              {menus.map((m, i) => {
+                let Icon = icons[i];
+                return (
+                  <NavLink title={m} key={m} to={"/" + paths[i]}>
+                    <Icon />
+                    <span>{m}</span>
+                  </NavLink>
+                );
+              })}
+              <button
+                title="Logout"
+                onClick={async () => {
+                  await api("logout", {});
+                  data(null);
+                  go("/");
+                }}
+              >
+                <LogOut />
+                <span>Logout</span>
               </button>
-            </div>
-            {modal.route === "detail" ? (
-              <Detail {...{ d, open, save }} r={modal.r} />
-            ) : (
-              <Editor {...modal} d={d} save={save} />
+            </aside>
+          )}
+          <main>
+            {!mobile && (
+              <header>
+                <button
+                  aria-label="Toggle sidebar"
+                  onClick={() => collapse(!collapsed)}
+                >
+                  <PanelLeft />
+                </button>
+                <b>{d.company.name}</b>
+                <div className="ml-auto row muted">
+                  <CalendarDays />
+                  {today()}
+                </div>
+                <b className="capitalize">{d.user}</b>
+              </header>
             )}
-            <p className="red">{err}</p>
-          </dialog>
-        )}
-        {msg && (
-          <div role="status" className="toast">
-            {msg}
-          </div>
-        )}
-      </div>
+            <section
+              className={!mobile && phone ? "phone wide-detail" : undefined}
+            >
+              <Workspace
+                key={location.pathname}
+                {...{
+                  page,
+                  idx,
+                  d,
+                  go,
+                  save,
+                  open,
+                  phone,
+                  dirty,
+                  logout,
+                  notify,
+                  pending,
+                }}
+                newDoc={location.pathname.endsWith("/new")}
+              />
+            </section>
+          </main>
+          {modal && (
+            <dialog onCancel={() => open(null)}>
+              <div className="row mb-5">
+                <h1>
+                  {modal.title ||
+                    modal.r?.number ||
+                    modal.r?.name ||
+                    modal.route}
+                </h1>
+                <button className="ml-auto" onClick={() => open(null)}>
+                  <X />
+                </button>
+              </div>
+              {modal.route === "detail" ? (
+                <Detail {...{ d, open, save }} r={modal.r} />
+              ) : (
+                <Editor {...modal} d={d} save={save} />
+              )}
+              <p className="red">{err}</p>
+            </dialog>
+          )}
+          {msg && (
+            <div role="status" className="toast">
+              {msg}
+            </div>
+          )}
+        </div>
+      </Admin.Provider>
     </Saving.Provider>
   );
 }
@@ -590,10 +601,23 @@ function Workspace({
           bought: total("Purchase"),
           sold: -total("Sale") - total("Cancellation"),
           adjust: total("Adjustment"),
+          adjustmentIds: moves
+            .filter((m) => m.kind === "Adjustment")
+            .map((m) => m.id),
         };
       }),
     [byProduct, d.products],
   );
+  const names = new Map(stocks.map((p) => [p.id, p.name]));
+  const movementRows =
+    idx === 6
+      ? d.moves
+          .map((m) => [
+            m,
+            [m.date, names.get(m.product), m.kind, Q(m.quantity), m.reason],
+          ])
+          .filter(([, row]) => match(row, q))
+      : [];
   let low = stocks.filter((p) => p.stock <= p.minimum);
   let options =
     [
@@ -664,6 +688,8 @@ function Workspace({
   );
   let docs = (rows, sale) => (
     <Table
+      kind={sale ? "sales" : "purchases"}
+      records={rows}
       head={
         "Number|Date|" +
         (sale ? "Customer|Status|Balance" : "Supplier|Reference") +
@@ -811,6 +837,7 @@ function Workspace({
               Download database backup
             </a>
           </div>
+          <AppInfo />
         </article>
       ) : (
         <article>
@@ -834,6 +861,8 @@ function Workspace({
           </div>
           {idx === 1 && (
             <Table
+              kind="products"
+              records={filtered(stocks, (p) => p.status)}
               head="ID|Product|Code|Status|Stock|Unit|HSN|GST|MRP|Cost|Edit"
               rows={filtered(stocks, (p) => p.status).map((p) => [
                 p.id,
@@ -854,6 +883,8 @@ function Workspace({
           )}
           {idx === 2 && (
             <Table
+              kind="customers"
+              records={filtered(d.customers, (c) => d.tiers[c.tier - 1])}
               head="ID|Business|Type|Contact|Phone|State|Outstanding|Edit"
               rows={filtered(d.customers, (c) => d.tiers[c.tier - 1]).map(
                 (c) => [
@@ -872,37 +903,49 @@ function Workspace({
             />
           )}
           {idx === 3 && (
-            <div className="overflow-auto">
-              <table>
-                <thead>
-                  <tr>
-                    {[
-                      "Product",
-                      "Purchase",
-                      "MRP",
-                      ...d.tiers,
-                      "GST",
-                      "Update",
-                    ].map((h) => (
-                      <th key={h}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered(stocks).map((p) => (
-                    <tr key={p.id}>
-                      <Pricing p={p} save={save} />
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Manage kind="pricing" records={filtered(stocks)}>
+              {(actions) => (
+                <div className="overflow-auto">
+                  <table>
+                    <thead>
+                      <tr>
+                        {[
+                          "Product",
+                          "Purchase",
+                          "MRP",
+                          ...d.tiers,
+                          "GST",
+                          "Update",
+                          ...(actions ? ["Delete"] : []),
+                        ].map((h) => (
+                          <th key={h}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered(stocks).map((p) => (
+                        <tr key={p.id}>
+                          <Pricing
+                            key={JSON.stringify(p.rates)}
+                            p={p}
+                            save={save}
+                          />
+                          {actions && <td>{actions(p)}</td>}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Manage>
           )}
           {[4, 5].includes(idx) &&
             docs(filtered(d[page].filter(dated), status), idx === 5)}
           {idx === 6 && (
             <>
               <Table
+                kind="stock"
+                records={filtered(stocks, stock)}
                 head="Product|Code|Unit|Opening|Purchased|Sold|Adjusted|Closing|Status|Action"
                 rows={filtered(stocks, stock).map((p) => [
                   p.name,
@@ -917,16 +960,12 @@ function Workspace({
               />
               <h2 className="mt-6">Stock movements</h2>
               <Table
+                kind="adjustments"
+                records={movementRows.map(([m]) =>
+                  m.kind === "Adjustment" ? m : null,
+                )}
                 head="Date (UTC)|Product|Type|Change|Reason"
-                rows={d.moves
-                  .map((m) => [
-                    m.date,
-                    stocks.find((p) => p.id === m.product).name,
-                    m.kind,
-                    Q(m.quantity),
-                    m.reason,
-                  ])
-                  .filter((r) => match(r, q))}
+                rows={movementRows.map(([, row]) => row)}
               />
             </>
           )}

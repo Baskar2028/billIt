@@ -44,11 +44,15 @@ def state():
     sold = grouped(SaleItem, "sale")
     bought = grouped(BuyItem, "purchase")
     prices = grouped(Price, "product")
+    products = {p.id: p for p in find(Product) if not p.data.get("deletedAt")}
     sales = []
     for s in reversed(find(Sale)):
+        if s.data.get("deletedAt"):
+            continue
         payments = [
-            dict(date=str(a.created), mode=a.mode, amount=a.amount)
+            dict(id=a.id, date=str(a.created), mode=a.mode, amount=a.amount)
             for a in payments_by_sale[s.id]
+            if a.id not in s.data.get("removedPayments", [])
         ]
         paid = sum(a["amount"] for a in payments)
         sales.append(
@@ -64,6 +68,7 @@ def state():
         )
     return dict(
         user=session["user"],
+        nextSaleId=last_sale() + 1,
         company=get(Company, 1).data,
         tiers=[t.name for t in find(Tier)],
         products=[
@@ -73,9 +78,13 @@ def state():
                 stock=p.stock,
                 rates=[r.rate for r in prices[p.id]],
             )
-            for p in find(Product)
+            for p in products.values()
         ],
-        customers=[dict(master(c), tier=c.tier) for c in find(Customer)],
+        customers=[
+            dict(master(c), tier=c.tier)
+            for c in find(Customer)
+            if not c.data.get("deletedAt")
+        ],
         sales=sales,
         purchases=[
             dict(
@@ -83,9 +92,11 @@ def state():
                 items=[i.data for i in bought[p.id]],
             )
             for p in reversed(find(Purchase))
+            if not p.data.get("deletedAt")
         ],
         moves=[
             dict(
+                id=m.id,
                 date=str(m.created),
                 product=m.product,
                 quantity=m.quantity,
@@ -93,6 +104,8 @@ def state():
                 reason=m.reason,
             )
             for m in reversed(find(Movement))
+            if m.product in products
+            and m.id not in products[m.product].data.get("removedMoves", [])
         ],
     )
 
@@ -141,6 +154,8 @@ def save(route, x):
                 **{k: x.get(k, "") for k in ["person", "billing", "shipping", "pin"]},
             )
         else:
+            if obj.id and "removedMoves" in obj.data:
+                data["removedMoves"] = obj.data["removedMoves"]
             obj.code = string(x, "code")
             opening = qty(x["opening"])
             if obj.id:
@@ -161,7 +176,10 @@ def save(route, x):
         if model == Product and not find(Price, product=obj.id):
             for j in range(1, 4):
                 add(Price(product=obj.id, tier=j, rate=data["cost"]))
+    elif route == "delete":
+        remove_records(x["kind"], x["ids"])
     elif route == "pricing":
+        get(Product, x["id"])
         for i in range(3):
             find(Price, product=int(x["id"]), tier=i + 1)[0].rate = value(x["rates"][i])
     elif route == "adjust":
@@ -206,9 +224,11 @@ def private(response):
 @app.get("/api/session")
 def session_status():
     # Safe for signed-out browsers and startup probes. Never include billing data.
-    return {"authenticated": bool(session.get("user"))}, 200, {
-        "X-ATEXRA-Service": "billing-turso" if remote else "billing-sqlite"
-    }
+    return (
+        {"authenticated": bool(session.get("user"))},
+        200,
+        {"X-ATEXRA-Service": "billing-turso" if remote else "billing-sqlite"},
+    )
 
 
 @app.get("/api/health")
@@ -260,6 +280,8 @@ def api(route):
                 return {}
         if not session.get("user"):
             return {"error": "Sign in required"}, 401
+        if route == "delete" and session["user"] != "admin":
+            return {"error": "Admin access required"}, 403
         if request.method == "GET":
             if route not in ("state", "backup"):
                 return {"error": "Unknown operation"}, 404
@@ -313,7 +335,10 @@ def already_running():
         connection.request("GET", "/api/session")
         response = connection.getresponse()
         expected = "billing-turso" if remote else "billing-sqlite"
-        return response.status == 200 and response.getheader("X-ATEXRA-Service") == expected
+        return (
+            response.status == 200
+            and response.getheader("X-ATEXRA-Service") == expected
+        )
     except (OSError, HTTPException):
         return False
     finally:

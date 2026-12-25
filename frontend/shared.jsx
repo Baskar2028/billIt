@@ -1,3 +1,4 @@
+import { Manage } from "./manage";
 import { Install } from "./device";
 import React, { useState as use, useEffect } from "react";
 import {
@@ -162,7 +163,27 @@ function Select({ list, value, onChange }) {
     </select>
   );
 }
-function Table({ head, rows }) {
+export function TableWithActions({ head, rows, kind, records, cards = false }) {
+  return (
+    <Manage kind={kind} records={records}>
+      {(actions) => {
+        const View = cards ? CardRows : PlainTable;
+        return (
+          <View
+            head={actions ? head + "|Delete" : head}
+            rows={
+              actions
+                ? rows.map((row, i) => [...row, actions(records[i])])
+                : rows
+            }
+          />
+        );
+      }}
+    </Manage>
+  );
+}
+const Table = TableWithActions;
+function PlainTable({ head, rows }) {
   if (usePhone()) return <CardRows head={head} rows={rows} />;
   return (
     <div className="overflow-auto">
@@ -358,7 +379,7 @@ function Editor({
                   {r.rates ? (
                     d.tiers.map((name, i) => (
                       <p key={name}>
-                        {name} · {M(r.rates[i])}
+                        {name} · {r.rates[i] == null ? "Unset" : M(r.rates[i])}
                       </p>
                     ))
                   ) : (
@@ -466,7 +487,7 @@ function Editor({
   );
 }
 function Pricing({ p, save }) {
-  let [rates, set] = use(p.rates.map((v) => v / 100));
+  let [rates, set] = use(p.rates.map((v) => (v == null ? "" : v / 100)));
   return [
     p.name,
     M(p.cost),
@@ -482,7 +503,12 @@ function Pricing({ p, save }) {
       />
     )),
     p.tax / 100 + "%",
-    <B onClick={() => save("pricing", { id: p.id, rates })}>Save</B>,
+    <B
+      disabled={rates.some((v) => v === "")}
+      onClick={() => save("pricing", { id: p.id, rates })}
+    >
+      Save
+    </B>,
   ].map((v, i) => <td key={i}>{v}</td>);
 }
 function Summary({ s }) {
@@ -659,6 +685,8 @@ function Detail({ d, r, open, save, phoneActions }) {
           )}
         </h2>
         <Table
+          kind="sales"
+          records={sales}
           head="Invoice|Date|Status|Total|Received"
           rows={sales.map((s) => [
             s.number,
@@ -669,6 +697,8 @@ function Detail({ d, r, open, save, phoneActions }) {
           ])}
         />
         <Table
+          kind="payments"
+          records={sales.flatMap((s) => s.payments)}
           head="Payment date (UTC)|Invoice|Mode|Amount"
           rows={sales.flatMap((s) =>
             s.payments.map((a) => [a.date, s.number, a.mode, M(a.amount)]),
@@ -697,6 +727,8 @@ function Detail({ d, r, open, save, phoneActions }) {
       {r.customer && (
         <>
           <Table
+            kind="payments"
+            records={r.payments}
             head="Payment date (UTC)|Mode|Amount"
             rows={r.payments.map((a) => [a.date, a.mode, M(a.amount)])}
           />

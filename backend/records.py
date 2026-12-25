@@ -42,11 +42,12 @@ MODELS = [
 BILLING = [Company, Tier, Product, Price, Customer]
 OPERATIONS = {
     "state": MODELS[1:],
+    "delete": MODELS[1:],
     "password": [User],
     "company": [Company, Tier],
     "customers": [Tier, Customer],
     "products": [Product, Price],
-    "pricing": [Price],
+    "pricing": [Product, Price],
     "adjust": [Product],
     "pay": [Sale, Payment],
     "cancel": [Sale, SaleItem, Product],

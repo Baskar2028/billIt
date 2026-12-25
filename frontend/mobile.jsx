@@ -1,3 +1,4 @@
+import { Manage, AppInfo } from "./manage";
 import { Device } from "./device";
 import React, { useState as state, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -35,7 +36,7 @@ import {
   ChevronDown,
   Pencil,
 } from "lucide-react";
-import { List, Facts, CardRows } from "./responsive";
+import { List, Facts } from "./responsive";
 import {
   menus,
   paths,
@@ -51,6 +52,7 @@ import {
   reports,
   B,
   Detail,
+  TableWithActions,
   Chart,
 } from "./shared";
 import { money as M, invoice, openPDF } from "./pdf";
@@ -346,7 +348,7 @@ function PriceFields({ p, d, save }) {
             min="0"
             step=".01"
             name="rates"
-            defaultValue={p.rates[i] / 100}
+            defaultValue={p.rates[i] == null ? "" : p.rates[i] / 100}
           />
         </label>
       ))}
@@ -358,7 +360,10 @@ function PriceFields({ p, d, save }) {
 }
 function rates(p, d) {
   return Object.fromEntries(
-    d.tiers.map((t, i) => [t + " rate", M(p.rates[i])]),
+    d.tiers.map((t, i) => [
+      t + " rate",
+      p.rates[i] == null ? "Unset" : M(p.rates[i]),
+    ]),
   );
 }
 function ProductCard({ p, page, d }) {
@@ -395,7 +400,7 @@ function ProductCard({ p, page, d }) {
           ) : (
             <div className="between">
               <span>
-                {d.tiers[1]} · {M(p.rates[1])}
+                {d.tiers[1]} · {p.rates[1] == null ? "Unset" : M(p.rates[1])}
               </span>
               <small>{p.status}</small>
             </div>
@@ -486,6 +491,7 @@ function RecordPage({ page, d, r, id, op, save, go, due, notify }) {
         </Link>
       </>
     );
+  const movements = d.moves.filter((m) => m.product === r.id);
   if (page === "stock")
     return (
       <>
@@ -494,20 +500,28 @@ function RecordPage({ page, d, r, id, op, save, go, due, notify }) {
           Adjust stock
         </Link>
         <h2>Stock movements</h2>
-        <List
-          rows={d.moves.filter((m) => m.product === r.id)}
-          render={(m, i) => (
-            <article key={i}>
-              <div className="between">
-                <b>{m.kind}</b>
-                {Q(m.quantity)} {r.unit}
-              </div>
-              {m.reason}
-              <br />
-              <small>{m.date} UTC</small>
-            </article>
+        <Manage
+          kind="adjustments"
+          records={movements.filter((m) => m.kind === "Adjustment")}
+        >
+          {(actions) => (
+            <List
+              rows={movements}
+              render={(m, i) => (
+                <article key={i}>
+                  <div className="between">
+                    <b>{m.kind}</b>
+                    {Q(m.quantity)} {r.unit}
+                  </div>
+                  {m.reason}
+                  <br />
+                  <small>{m.date} UTC</small>
+                  {m.kind === "Adjustment" && actions?.(m)}
+                </article>
+              )}
+            />
           )}
-        />
+        </Manage>
       </>
     );
   if (page === "customers") {
@@ -552,9 +566,24 @@ function RecordPage({ page, d, r, id, op, save, go, due, notify }) {
           </details>
         )}
         <h2>Purchase history</h2>
-        <List rows={sales} render={(s) => <DocumentCard key={s.id} r={s} />} />
+        <Manage kind="sales" records={sales}>
+          {(actions) => (
+            <List
+              rows={sales}
+              render={(s) => (
+                <React.Fragment key={s.id}>
+                  <DocumentCard r={s} />
+                  {actions?.(s)}
+                </React.Fragment>
+              )}
+            />
+          )}
+        </Manage>
         <h2>Payment history</h2>
-        <CardRows
+        <TableWithActions
+          cards
+          kind="payments"
+          records={sales.flatMap((s) => s.payments)}
           head="Invoice|Date (UTC)|Mode|Amount"
           rows={sales.flatMap((s) =>
             s.payments.map((p) => [
@@ -816,6 +845,7 @@ export function Phone(props) {
       <>
         <article>
           <h2>{d.company.name}</h2>
+          <Device />
           {d.company.address}
           <br />
           {d.company.gstin}
@@ -834,6 +864,7 @@ export function Phone(props) {
           </a>
           {exit}
         </div>
+        <AppInfo />
       </>
     );
   else if (idx === 7)
@@ -903,30 +934,41 @@ export function Phone(props) {
           </h2>
           <small>{list.length} records</small>
         </div>
-        <List
-          rows={list}
-          render={(r) =>
-            idx === 2 ? (
-              <Link className="record" key={r.id} to={"/customers/" + r.id}>
-                <div className="between">
-                  <b>{r.name}</b>
-                  <ChevronRight />
-                </div>
-                {r.person} · {r.phone}
-                <div className="between">
-                  <small>{d.tiers[r.tier - 1]}</small>
-                  <strong className={due(r) ? "red" : ""}>
-                    Due {M(due(r))}
-                  </strong>
-                </div>
-              </Link>
-            ) : [4, 5].includes(idx) ? (
-              <DocumentCard key={r.id} r={r} />
-            ) : (
-              <ProductCard page={page} key={r.id} p={r} d={d} />
-            )
-          }
-        />
+        <Manage kind={page} records={list}>
+          {(actions) => (
+            <List
+              rows={list}
+              render={(r) => (
+                <React.Fragment key={r.id}>
+                  {idx === 2 ? (
+                    <Link
+                      className="record"
+                      key={r.id}
+                      to={"/customers/" + r.id}
+                    >
+                      <div className="between">
+                        <b>{r.name}</b>
+                        <ChevronRight />
+                      </div>
+                      {r.person} · {r.phone}
+                      <div className="between">
+                        <small>{d.tiers[r.tier - 1]}</small>
+                        <strong className={due(r) ? "red" : ""}>
+                          Due {M(due(r))}
+                        </strong>
+                      </div>
+                    </Link>
+                  ) : [4, 5].includes(idx) ? (
+                    <DocumentCard key={r.id} r={r} />
+                  ) : (
+                    <ProductCard page={page} key={r.id} p={r} d={d} />
+                  )}
+                  {actions?.(r)}
+                </React.Fragment>
+              )}
+            />
+          )}
+        </Manage>
       </>
     );
   return (

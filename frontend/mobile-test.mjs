@@ -184,6 +184,10 @@ try {
   await download("Excel");
   await download("PDF");
   await url("/settings");
+  await p.getByText("Build by ATEXRA").waitFor();
+  await p.getByLabel("Larger text on this device").check();
+  await p.reload();
+  await p.getByLabel("Larger text on this device").uncheck();
   await click("Company & billing preferences");
   await field("name", "Fixture");
   await click("Save changes");
@@ -203,8 +207,20 @@ try {
   await p.context().setOffline(false);
   await at(".top button").click();
   await click("More");
+  await url("/customers");
+  await p.getByRole("button", { name: "Delete customers Lotus Mart" }).click();
+  await p
+    .getByText("Lotus Mart", { exact: true })
+    .waitFor({ state: "detached" });
+  await url("/more");
   await click("Logout");
   await at("[name=password]").waitFor();
+  await field("name", "operator");
+  await field("password", "Operator@123");
+  await click("Sign in");
+  await at("nav").waitFor();
+  await url("/products");
+  assert.equal(await p.locator(".manage-row").count(), 0);
   assert.deepEqual(errors, []);
   console.log("mobile workflow passed");
 } catch (e) {

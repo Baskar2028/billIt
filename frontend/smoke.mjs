@@ -50,6 +50,15 @@ try {
     await p.locator("aside a").nth(i).click();
     await p.locator("section h1").first().waitFor();
   }
+  await p.getByText("Build by ATEXRA").waitFor();
+  await p.locator("aside a").nth(3).click();
+  await p.getByPlaceholder("Search records").fill("VN-003");
+  await p.getByLabel("Select all (1)").check();
+  await click("Delete selected (1)");
+  await p.locator("tbody input").first().waitFor();
+  await p.waitForFunction(
+    () => document.querySelector("tbody input")?.value === "",
+  );
   console.log("Browser workflow passed");
 } finally {
   await browser.close();
